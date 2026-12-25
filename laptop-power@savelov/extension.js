@@ -45,6 +45,9 @@ const FORMAT = {
     power: v => show(v === null ? null : Math.round(v / 1e6), 'W'),
     throttle: v => show(v, v === 0 ? '(no limit)' : '').trim(),
 };
+// "cpu_fan", as the Asus driver calls it -> "CPU fan"
+const tidy = label => label.replace(/^([a-z]+)_fan$/, (_, name) =>
+    `${['cpu', 'gpu'].includes(name) ? name.toUpperCase() : name[0].toUpperCase() + name.slice(1)} fan`);
 const sum = list => list.length ? list.reduce((a, b) => a + b) : null;
 
 export default class LaptopPowerExtension extends Extension {
@@ -179,8 +182,8 @@ export default class LaptopPowerExtension extends Extension {
         found.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type) || a.id - b.id);
         const sensors = await Promise.all(found.map(async ({type, id, file, label}) => ({
             type, file,
-            label: await this._text(label, cancel) ||
-                `${{power: 'Power', fan: 'Fan', temp: 'Temperature'}[type]} ${id}`,
+            label: tidy(await this._text(label, cancel) ||
+                `${{power: 'Power', fan: 'Fan', temp: 'Temperature'}[type]} ${id}`),
         })));
         if (files.includes('throttle_level'))
             sensors.push({type: 'throttle', label: 'Throttle level', file: `${path}/throttle_level`});

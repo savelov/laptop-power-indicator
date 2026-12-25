@@ -37,6 +37,9 @@ It replaces `tm1701-power@savelov` and `s540-power@savelov`; remove those with
 ## Tested on
 
 - IdeaPad S540-14API, GNOME 50: real sensors, in an isolated GNOME Shell.
+- Asus X505BA (AMD A9-9420): the laptop itself, on battery, with the standard `asus`
+  driver. On the charger it can show only the fan, the CPU temperature and the
+  battery: its controller was searched and has no reading of the charger's power.
 - **Simulated readings only**, GNOME 50: Xiaomi TM1701, Lenovo with `yogafan` and
   with `lenovo_wmi_other`, a ThinkPad with two batteries, a Dell, a laptop with
   only USB-C charging, and one without fans or battery.
@@ -57,6 +60,17 @@ them at full CPU load, only reads sensors and needs no root. It saves
 without serial numbers, computer name or user name.
 
 The indicator itself is for GNOME only; it does not run on KDE Plasma.
+
+`tools/power-scan.py` goes further and looks for the total power on the charger.
+It records all sensors and the 256 registers of the embedded controller, idle and
+under full load, on battery (where the power is known) and on the charger:
+
+    sudo python3 -I power-scan.py
+
+It takes about 6 minutes, asks you to unplug and plug in the charger, and writes
+no register. The result, `power-scan.tar.gz`, also holds the firmware tables
+(DSDT, SSDT). A controller value that follows the load on the charger could then be
+read by a small driver, as in ideapad-s540-fan. Many laptops have none.
 
 ## Adding a laptop
 

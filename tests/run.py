@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """python3 tests/run.py OUTDIR: test the indicator in isolated, invisible GNOME Shells
-(three at a time, about 40 seconds) on this laptop's sensors and on simulated laptops.
+(five at once, about 30 seconds) on this laptop's sensors and on simulated laptops.
 OUTDIR must not exist; it gets the logs and a screenshot of each menu."""
 import json, os, re, subprocess, sys
 from pathlib import Path
@@ -54,6 +54,14 @@ LAPTOPS = {
              {'on battery': UNPLUG.format(ac='AC', bat='BAT0') + 'echo -1000000 > power_supply/BAT0/current_now'},
              {'plugged in': '2500 RPM | Battery=Full; Processor Fan=2500 RPM; Processor Fan (2)=2300 RPM; CPU=61 °C',
               'on battery': '13 W · 2500 RPM | Total=13 W, battery; Battery=Discharging, −12.6 W; Processor Fan=2500 RPM; Processor Fan (2)=2300 RPM; CPU=61 °C'}),
+    # Asus X505BA as recorded: AMD graphics without a power reading, and fam15h_power, which is wrong.
+    'asus': ([{'name': 'acpitz', 'temp1_input': 35000}, {'name': 'amdgpu', 'in0_label': 'vddgfx', 'in1_label': 'vddnb', 'temp1_input': 26000},
+              {'name': 'k10temp', 'temp1_input': 29000}, {'name': 'fam15h_power', 'power1_input': 17919, 'power1_average': 2099},
+              {'name': 'asus', 'fan1_label': 'cpu_fan', 'fan1_input': 3200, 'fan2_label': 'gpu_fan', 'fan2_input': 2500, 'fan3_label': 'mid_fan', 'fan3_input': 2100}],
+             {'AC0': ac(), 'BAT0': bat('Charging', power_now=4856941)},
+             {'on battery': UNPLUG.format(ac='AC0', bat='BAT0') + 'echo 4800000 > power_supply/BAT0/power_now'},
+             {'plugged in': '3200 RPM | Battery=Charging, +4.9 W; CPU fan=3200 RPM; GPU fan=2500 RPM; Mid fan=2100 RPM; CPU=29 °C',
+              'on battery': '5 W · 3200 RPM | Total=5 W, battery; Battery=Discharging, −4.8 W; CPU fan=3200 RPM; GPU fan=2500 RPM; Mid fan=2100 RPM; CPU=29 °C'}),
     # USB-C ports instead of a charger entry, only the ACPI standard fan, which stands still.
     'usb-c': ([{'name': 'acpi_fan', 'fan1_input': 0}, INTEL],
               {'BAT0': bat('Charging', power_now=30000000), 'ucsi-1': ac(0, 'USB'), 'ucsi-2': ac(1, 'USB')},
@@ -79,7 +87,8 @@ LAPTOPS = {
                {'plugged in': '44 W · 3800 RPM | Total=44 W, charger; AC input (at 20 V)=44 W; CPU boost limit=44 W; Battery=Charging, +12.4 W; Fan A=3752 RPM; Fan B=3766 RPM; Inside 1=41 °C; Throttle level=0 (no limit)',
                 'on battery': '12 W · 3800 RPM | Total=12 W, battery; AC input (at 20 V)=0 W; CPU boost limit=44 W; Battery=Discharging, −12.4 W; Fan A=3752 RPM; Fan B=3766 RPM; Inside 1=41 °C; Throttle level=5'}),
 }
-GROUPS = [['yogafan', 'lenovo-wmi', 'bare'], ['yogafan-broken', 'thinkpad', 'dell'], ['usb-c', 's540', 'tm1701'], ['real']]
+# 'real' needs a session of its own: the others are pointed at simulated files.
+GROUPS = [['yogafan', 'bare'], ['yogafan-broken', 'thinkpad', 'dell'], ['usb-c', 's540', 'lenovo-wmi'], ['tm1701', 'asus'], ['real']]
 
 
 def write(path, value):
@@ -129,11 +138,9 @@ def start(n, laptops):
 
 OUT.mkdir()
 failed = 0
-jobs = [start(n, g) for n, g in enumerate(GROUPS[:3])]
+jobs = [start(n, g) for n, g in enumerate(GROUPS)]
 for i, (d, laptops, process) in enumerate(jobs):
     process.wait()
-    if i == 0:
-        jobs.append(start(3, GROUPS[3]))
     log = (d / 'log').read_text(errors='replace')
     lines = re.findall(r' T (.*)', log)
     bad = [l for l in log.split('\n') if 'JS ERROR' in l or 'T ERROR' in l or f'{ID}:' in l]
@@ -148,7 +155,10 @@ for i, (d, laptops, process) in enumerate(jobs):
             print('     expected', line)
             failed += 1
     if 'real' in laptops:
-        print('real', got.get('real plugged in'))
+        line = got.get('real plugged in')
+        print('real', line)
+        if not line or line.startswith('–'):
+            bad.append('no readings from this laptop')
     for l in bad:
         print('FAIL', l[:300])
         failed += 1

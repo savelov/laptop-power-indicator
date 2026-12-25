@@ -1,0 +1,7 @@
+{
+  "uuid": "laptop-power@savelov",
+  "name": "Laptop power and fan speed",
+  "description": "Shows total power and fan speed in the top bar. Needs the s540_fan (Lenovo IdeaPad S540-14API) or tm1701_fan (Xiaomi TM1701) driver.",
+  "shell-version": ["50", "51"],
+  "url": "https://github.com/savelov/laptop-power-indicator"
+}

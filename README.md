@@ -3,7 +3,7 @@
 GNOME top bar indicator for total power and fan speed, for example
 `8 W · 3100 RPM`, with the other readings in its menu.
 
-![The menu on the IdeaPad (left) and with simulated Xiaomi readings (right)](screenshot.png)
+![The menu with simulated IdeaPad (left) and Xiaomi (right) readings](screenshot.png)
 
 It needs one of these drivers:
 
@@ -13,7 +13,8 @@ It needs one of these drivers:
 | Xiaomi Mi Notebook Pro 15.6 (TM1701) | [tm1701-fan](https://github.com/savelov/tm1701-fan) |
 
 The top bar shows the total (average of three readings, 2 seconds apart) and the
-faster fan. The menu shows the latest readings. On the Xiaomi the total is the
+faster fan. The menu shows the latest readings, including the
+power going into the battery (+) or out of it (−). On the Xiaomi the total is the
 charger's output while plugged in, which includes charging the battery.
 
 ## Install
@@ -33,7 +34,7 @@ It replaces `tm1701-power@savelov` and `s540-power@savelov`; remove those with
 - Xiaomi TM1701: **simulated readings only**, GNOME 50. Not yet tried on the
   laptop itself or on GNOME 51.
 
-`bash tests/run.sh real|xiaomi OUTDIR` repeats these tests; OUTDIR must not exist.
+`bash tests/run.sh real|xiaomi|ideapad OUTDIR` repeats these tests; OUTDIR must not exist.
 
 ## Adding a laptop
 

@@ -16,8 +16,9 @@ Gio._promisify(Gio.FileEnumerator.prototype, 'next_files_async');
 // hwmon driver -> label of the power reading that is the laptop's total.
 //   total:   valid on battery and on the charger
 //   charger: what the charger supplies; on battery the battery's power is used
+//   charging: power into the battery, if the driver has it (the kernel's can lag)
 const DRIVERS = {
-    s540_fan: {total: 'System total'},
+    s540_fan: {total: 'System total', charging: 'Into battery'},
     tm1701_fan: {charger: 'AC input (at 20 V)'},
 };
 
@@ -81,9 +82,9 @@ export default class LaptopPowerExtension extends Extension {
     _buildMenu() {
         this._button.menu.removeAll();
         this._rows.clear();
-        // The driver's own total is the averaged first row, not a row of its own.
-        const own = this._chip ? DRIVERS[this._chip.name].total : null;
-        const sensors = (this._chip?.sensors ?? []).filter(s => s.label !== own);
+        // These are part of the Total and Battery rows, not rows of their own.
+        const {total, charging} = this._chip ? DRIVERS[this._chip.name] : {};
+        const sensors = (this._chip?.sensors ?? []).filter(s => s.label !== total && s.label !== charging);
         const names = [
             'Total',
             ...sensors.filter(s => s.type === 'power').map(s => s.label),
@@ -214,10 +215,9 @@ export default class LaptopPowerExtension extends Extension {
 
         const chip = this._chip;
         const sensors = chip?.sensors ?? [];
-        const [online, status, percent, drain, ...values] = await Promise.all([
+        const [online, status, drain, ...values] = await Promise.all([
             this._number(`${this._mains}/online`, cancel),
             this._text(`${this._battery}/status`, cancel),
-            this._number(`${this._battery}/capacity`, cancel),
             this._number(`${this._battery}/power_now`, cancel),
             ...sensors.map(s => this._number(s.file, cancel)),
         ]);
@@ -234,6 +234,16 @@ export default class LaptopPowerExtension extends Extension {
         else
             total = drain;
 
+        // Battery power: + charging, − discharging. Left out when the battery is
+        // idle, because the kernel can keep an old value then.
+        let flow = null;
+        if (status === 'Charging')
+            flow = (source.charging ? power(source.charging) : null) ?? drain;
+        else if (status === 'Discharging')
+            flow = online === 0 ? total ?? drain : drain;
+        const sign = status === 'Charging' ? '+' : '−';
+        const watts = flow ? `, ${sign}${(Math.abs(flow) / 1e6).toFixed(1)} W` : '';
+
         // Start a new average when the charger is plugged or unplugged. A driver
         // may have no value for a moment then; the last average stays.
         if (online !== this._online || !chip)
@@ -249,7 +259,7 @@ export default class LaptopPowerExtension extends Extension {
 
         this._label.text = `${FORMAT.power(average)} · ${FORMAT.fan(rpm)}`;
         this._rows.get('Total').text = `${FORMAT.power(average)}, ${online ? 'charger' : 'battery'}`;
-        this._rows.get('Battery').text = `${status ?? '–'}, ${show(percent, '%')}`;
+        this._rows.get('Battery').text = `${status ?? '–'}${watts}`;
         sensors.forEach((s, i) => {
             const row = this._rows.get(s.label);
             if (row)

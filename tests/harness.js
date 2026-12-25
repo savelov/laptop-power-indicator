@@ -20,7 +20,7 @@ export default class extends Extension {
             new Shell.Screenshot().screenshot(false, f, (o, r) => { o.screenshot_finish(r); f.close(null); });
         });
         if (FAKE) {
-            at(6500, () => { put('power_supply/ADP0/online', 0); put('power_supply/BAT0/status', 'Discharging'); put('hwmon/hwmon3/power1_input', 0); put('hwmon/hwmon3/throttle_level', 5); });
+            at(6500, () => { put('power_supply/ADP0/online', 0); put('power_supply/BAT0/status', 'Discharging'); put('hwmon/hwmon3/power1_input', GLib.getenv('UNPLUGGED_POWER1')); if (GLib.file_test(`${FAKE}/class/hwmon/hwmon3/throttle_level`, GLib.FileTest.EXISTS)) put('hwmon/hwmon3/throttle_level', 5); });
             at(9500, () => { dump('on battery'); GLib.rename(`${FAKE}/class/hwmon/hwmon3`, `${FAKE}/class/hwmon/hwmon7`); });
             at(12000, () => { dump('driver reloaded'); GLib.rename(`${FAKE}/class/hwmon/hwmon7`, `${FAKE}/gone`); });
             at(14500, () => dump('driver unloaded'));

@@ -36,6 +36,20 @@ It replaces `tm1701-power@savelov` and `s540-power@savelov`; remove those with
 
 `bash tests/run.sh real|xiaomi|ideapad OUTDIR` repeats these tests; OUTDIR must not exist.
 
+## Report your laptop's sensors
+
+To see what another laptop provides, on any desktop (GNOME, KDE, ...):
+
+    wget https://raw.githubusercontent.com/savelov/laptop-power-indicator/main/tools/sensor-report.sh
+    bash sensor-report.sh
+
+Run it once on the charger and once on battery. It takes about 40 seconds, 25 of
+them at full CPU load, only reads sensors and needs no root. It saves
+`sensor-report-charger.txt` or `sensor-report-battery.txt` in the current folder,
+without serial numbers, computer name or user name.
+
+The indicator itself is for GNOME only; it does not run on KDE Plasma.
+
 ## Adding a laptop
 
 Battery and charger are found by type, and the menu is built from the driver's

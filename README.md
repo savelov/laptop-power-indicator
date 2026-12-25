@@ -3,19 +3,25 @@
 GNOME top bar indicator for total power and fan speed, for example
 `8 W · 3100 RPM`, with the other readings in its menu.
 
-![The menu with simulated IdeaPad (left) and Xiaomi (right) readings](screenshot.png)
+![Simulated readings: a laptop with yogafan (left), the IdeaPad S540 with its own driver (right)](screenshot.png)
 
-It needs one of these drivers:
+It uses whatever sensors Linux reports, so most laptops need no extra driver:
 
-| Laptop | Driver |
+| Reading | Where it comes from |
 |---|---|
-| Lenovo IdeaPad S540-14API | [ideapad-s540-fan](https://github.com/savelov/ideapad-s540-fan) |
-| Xiaomi Mi Notebook Pro 15.6 (TM1701) | [tm1701-fan](https://github.com/savelov/tm1701-fan) |
+| Fans | any driver that reports them, such as `yogafan`, `lenovo_wmi_other`, `thinkpad`, `dell_smm`, `hp`, `asus` or `cros_ec` |
+| Total power on battery | the battery |
+| Total power on the charger | only with [s540_fan](https://github.com/savelov/ideapad-s540-fan) (Lenovo IdeaPad S540-14API) or [tm1701_fan](https://github.com/savelov/tm1701-fan) (Xiaomi TM1701) |
+| `CPU 18 W` on the charger | AMD processors with built-in graphics, if they report it: processor and graphics only, not the whole laptop |
+| CPU temperature | `k10temp`, `zenpower` or `coretemp` |
 
-The top bar shows the total (average of three readings, 2 seconds apart) and the
-faster fan. The menu shows the latest readings, including the
-power going into the battery (+) or out of it (−). On the Xiaomi the total is the
-charger's output while plugged in, which includes charging the battery.
+Readings a laptop does not have are left out. On the charger, Intel laptops
+without one of the two drivers show no power, because Linux lets only root read it.
+
+The top bar shows power (average of three readings, 2 seconds apart) and the
+fastest fan. The menu shows the latest readings, including the power going into
+the battery (+) or out of it (−). On the Xiaomi the total is the charger's output
+while plugged in, which includes charging the battery.
 
 ## Install
 
@@ -31,10 +37,12 @@ It replaces `tm1701-power@savelov` and `s540-power@savelov`; remove those with
 ## Tested on
 
 - IdeaPad S540-14API, GNOME 50: real sensors, in an isolated GNOME Shell.
-- Xiaomi TM1701: **simulated readings only**, GNOME 50. Not yet tried on the
-  laptop itself or on GNOME 51.
+- **Simulated readings only**, GNOME 50: Xiaomi TM1701, Lenovo with `yogafan` and
+  with `lenovo_wmi_other`, a ThinkPad with two batteries, a Dell, a laptop with
+  only USB-C charging, and one without fans or battery.
+- Not yet tried on GNOME 51.
 
-`bash tests/run.sh real|xiaomi|ideapad OUTDIR` repeats these tests; OUTDIR must not exist.
+`python3 tests/run.py OUTDIR` repeats these tests; OUTDIR must not exist.
 
 ## Report your laptop's sensors
 
@@ -52,8 +60,8 @@ The indicator itself is for GNOME only; it does not run on KDE Plasma.
 
 ## Adding a laptop
 
-Battery and charger are found by type, and the menu is built from the driver's
-own hwmon labels. A new driver needs one line in `DRIVERS` in `extension.js`:
-its name, and the label of the power reading that is the laptop's total.
+A driver that knows the laptop's total power while plugged in needs one line in
+`DRIVERS` in `extension.js`: its name, and the label of that power reading. All
+other laptops need nothing, as long as Linux reports their sensors.
 
 License: GPL-2.0
